@@ -37,20 +37,22 @@ interface FirstFrameWatch {
     fallbackId: number;
 }
 
-type EaseParams = Parameters<Clutter.Actor['ease']>[0];
+type EaseParameters = Parameters<Clutter.Actor['ease']>[0];
 
 /**
- * Ease an actor's translation. Shell's ease() finds the transition it waits on
- * by snake_case property name, so camelCase keys (the only ones the @girs types
- * accept) make it run onStopped(true) at once while the animation still plays.
+ * Shell's ease() waits on the transition named after each key with `_` turned
+ * into `-` (`_easeActor` in
+ * https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/51.0/js/ui/environment.js).
+ * camelCase keys, the only ones the @girs types accept, never match, so it runs
+ * onStopped(true) at once while the animation still plays.
  */
-function easeTranslation(actor: Clutter.Actor, x: number, y: number, params: EaseParams): void {
-    const props: EaseParams & Partial<Pick<Clutter.Actor, 'translation_x' | 'translation_y'>> = {
-        ...params,
+function easeTranslation(actor: Clutter.Actor, x: number, y: number, parameters: EaseParameters): void {
+    const properties: EaseParameters & Partial<Pick<Clutter.Actor, 'translation_x' | 'translation_y'>> = {
+        ...parameters,
         translation_x: x,
         translation_y: y,
     };
-    actor.ease(props);
+    actor.ease(properties);
 }
 
 /** Shell 49+: unmaximize with no flags argument. */
@@ -540,46 +542,30 @@ export class QuakeManager {
             this._effectivePercent(entryId, entry),
             sanitizeMonitorIndex(win.get_monitor()),
         );
+        actor?.remove_all_transitions();
+        actor?.set_translation(0, 0, 0);
 
-        // Without a usable actor or rect we cannot slide; minimize outright.
         if (!actor || !isValidRect(rect)) {
-            if (actor) {
-                actor.remove_all_transitions();
-                actor.set_translation(0, 0, 0);
-            }
-            this._animating.delete(entryId);
             this._minimizeWithoutAnimation(win);
             return;
         }
 
         const offset = slideOffsetForSide(entry.side, rect);
-        actor.remove_all_transitions();
-        actor.set_translation(0, 0, 0);
         this._animating.add(entryId);
         easeTranslation(actor, offset.x, offset.y, {
             duration: ANIM_MS,
             mode: Clutter.AnimationMode.EASE_IN_CUBIC,
             onStopped: (isFinished: boolean) => {
                 this._animating.delete(entryId);
-                // Interrupted (e.g. detach/disable removed the transition):
-                // leave the window alone.
-                if (!isFinished)
-                    return;
-                if (this._windows.get(entryId) !== win || !this._isWindowAlive(win))
+                if (!isFinished || this._windows.get(entryId) !== win || !this._isWindowAlive(win))
                     return;
 
-                // The window is now slid fully off the work area; minimize it
-                // for real (keeping win.minimized as the source of truth) while
-                // suppressing the shell's built-in shrink animation, then reset
-                // the translation on the now-hidden actor for the next show.
                 this._minimizeWithoutAnimation(win);
-                const current = win.get_compositor_private() as Clutter.Actor | null;
-                current?.set_translation(0, 0, 0);
+                actor.set_translation(0, 0, 0);
             },
         });
     }
 
-    /** Minimize, skipping GNOME's default minimize (shrink) animation. */
     private _minimizeWithoutAnimation(win: Meta.Window): void {
         const actor = win.get_compositor_private() as Clutter.Actor | null;
         if (actor)
