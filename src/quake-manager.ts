@@ -557,16 +557,20 @@ export class QuakeManager {
             mode: Clutter.AnimationMode.EASE_IN_CUBIC,
             onStopped: (isFinished: boolean) => {
                 this._animating.delete(entryId);
-                if (!isFinished || this._windows.get(entryId) !== win || !this._isWindowAlive(win))
+                if (this._windows.get(entryId) !== win || !this._isWindowAlive(win))
                     return;
 
-                this._minimizeWithoutAnimation(win);
+                if (isFinished)
+                    this._minimizeWithoutAnimation(win);
                 actor.set_translation(0, 0, 0);
             },
         });
     }
 
     private _minimizeWithoutAnimation(win: Meta.Window): void {
+        if (win.minimized)
+            return;
+
         const actor = win.get_compositor_private() as Clutter.Actor | null;
         if (actor)
             Main.wm.skipNextEffect(actor);
