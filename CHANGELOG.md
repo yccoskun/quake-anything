@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Changed
 
 - Hiding a window now slides it back out to its docked edge, the reverse of
   the show animation, instead of playing GNOME's minimize animation.
+
+### Fixed
+
+- Pressing the shortcut again while a window is still sliding in is now
+  ignored until the slide finishes. Before, the second press hid the window
+  part-way through appearing.
 
 ## [1.1.0] - 2026-11-13
 
@@ -57,7 +65,8 @@ Initial release on [extensions.gnome.org](https://extensions.gnome.org/extension
   conflict warnings against existing GNOME shortcuts.
 - GNOME Shell 46–50 support.
 
-[Unreleased]: https://github.com/yccoskun/quake-anything/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/yccoskun/quake-anything/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/yccoskun/quake-anything/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yccoskun/quake-anything/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/yccoskun/quake-anything/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/yccoskun/quake-anything/releases/tag/v1.0.0
